@@ -1,0 +1,35 @@
+# ssh working example
+```bash
+#!/bin/bash
+
+export TERM="xterm-256color"
+export LANG="C.UTF-8"
+export LC_ALL="C.UTF-8"
+
+export WINEDEBUG=-all
+echo "set enable-bracketed-paste off" > "/home/sof/.inputrc"
+
+# Yellow = BoldFont + yellow
+# yellow = NormalFont + yellow
+export PROMPT_COLOR="white"
+
+exec rlwrap -a -A -S ']' -p$PROMT_COLOR -w -200 -z no_echo.py sh -c 'exec wine SoF-spsv.exe +set dedicated 1 +set hostport 28920 +set gamespyport 28921 +set user ./user-server +set logfile 3 +set sv_violence 32 2> /dev/null | cat'
+```
+
+# non ssh example
+```bash
+#!/bin/bash
+
+rm User/sof.log
+
+export WINEDEBUG="-all"
+export WINEPREFIX=/home/dinda/wprefix/sof-server
+
+# Yellow = BoldFont + yellow
+# yellow = NormalFont + yellow
+export PROMPT_COLOR="white"
+
+exec rlwrap -a -A -S ']' -p$PROMPT_COLOR -w -0 -z no_echo.py \
+wine SoF-spsv.exe +set dedicated 1 +set hostport 28921 +set logfile 1 \
+2> /dev/null
+```
