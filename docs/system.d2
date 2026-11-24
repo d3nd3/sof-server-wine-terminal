@@ -1,0 +1,76 @@
+# sof-server-wine-terminal — system overview
+# Two rlwrap filters and a launcher recipe, no build step.
+# Zones run left to right: entry points -> core -> state -> external.
+# Style classes set strokes only, so light and dark stay readable.
+
+title: |md
+  # sof-server-wine-terminal
+  An rlwrap filter that makes a Wine-hosted SoF dedicated server console usable: no double echo, no lost commands, real colours.
+| {near: top-center}
+
+direction: right
+grid-columns: 2
+grid-rows: 2
+horizontal-gap: 260
+vertical-gap: 200
+
+entry: Entry points {
+  direction: down
+
+  launcher: `rlwrap ... -z no_echo.py wine SoF-spsv.exe` · the shell recipe, ssh and local variants
+  keys: typed commands and history · rlwrap line editing, `-w -0` or `-w -200`
+  alt: `input_patch.py` · the older copy of the same filter, not named by either recipe
+  debug: `SOF_DEBUG=1` in the shell · the only switch, it turns on the frame log
+
+  keys -> launcher: the line editor hands one command to the filter
+}
+
+state: State {
+  direction: down
+
+  last: `LAST_SUBMITTED_COMMAND` · the line the stamp is built from, cleared when flushed
+  buffers: `saved_output` / `cumulative_output` / `echo_has_been_handled` · per-prompt echo stripper
+  env: `PROMPT_COLOR` or `SOF_PROMPT_COLOR` · capitalised name means bold in rlwrap's parser
+  log: `/tmp/sof_filter.log` · written only when `SOF_DEBUG` is on, one entry per frame
+}
+
+core: Core {
+  direction: down
+
+  input: `handle_input` · records the submitted line, then passes it through untouched
+  output: `handle_output` plus `echo_handler` · strips the server echo, stamps the command, colourises the rest
+  prompt: `handle_prompt` · flushes a command with no output, then forces the bracket prompt
+  frames: `safe_read_message` / `safe_write_message` · 5-byte tag plus length frames, byte-exact
+  glyphs: `SOF_BYTE_TO_UNICODE` · 0x7F to 0xA0 texture glyphs to Unicode, CP1252 for the rest
+  colors: `SOF_256_COLORS` plus caret map · 31 palette slots and `^0` to `^p` to xterm 256 SGR
+
+  input -> output: the recorded line is what gets stamped later
+  output -> prompt: nothing to print, so the stamp waits for the prompt
+  frames -> glyphs: decode before any text handling
+  glyphs -> colors: colour pass runs on the decoded text
+}
+
+ext: External {
+  direction: down
+
+  rlwrap: rlwrap filter protocol · `FILTER_IN` / `FILTER_OUT` file descriptors
+  game: `wine SoF-spsv.exe` · dedicated server, reads commands on stdin, writes console text
+  term: xterm-256color · SGR output, bracketed paste turned off in `.inputrc`
+  fontmap: SoF texture font · the glyph table mirrors its high half, byte for byte
+}
+
+entry -> core: one command in, one stream out
+core -> state: the filter's whole memory is one pending command
+state -> ext: frames leave for the terminal
+
+classes: {
+  entry: {style: {stroke: "#2f6fbf"}}
+  core: {style: {stroke: "#2f8f5f"}}
+  state: {style: {stroke: "#a86a12"; stroke-dash: 3}}
+  ext: {style: {stroke: "#8a4fbf"; stroke-dash: 5}}
+}
+
+entry.class: entry
+core.class: core
+state.class: state
+ext.class: ext
